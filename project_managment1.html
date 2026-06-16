@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workspace Project Tracker</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f3f4f6;
+            color: #111827;
+            margin: 0;
+            padding: 0;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            min-height: 100vh;
+        }
+
+        @media (max-width: 1024px) {
+            .layout { grid-template-columns: 1fr; }
+            .sidebar { border-left: none !important; border-top: 1px solid #e5e7eb; }
+        }
+
+        .main-content { padding: 2rem; }
+        
+        .sidebar {
+            background: #ffffff;
+            border-left: 1px solid #e5e7eb;
+            padding: 2rem;
+        }
+
+        .header-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        h1, h2 { margin: 0 0 0.5rem 0; }
+        h1 { font-size: 1.8rem; }
+        h2 { font-size: 1.3rem; color: #111827; }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+        }
+
+        .form-group { display: flex; flex-direction: column; }
+        label { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.4rem; color: #6b7280; }
+        input, select { padding: 0.6rem; border: 1px solid #e5e7eb; border-radius: 6px; font-size: 0.9rem; outline: none; box-sizing: border-box;}
+        input:focus, select:focus { border-color: #4f46e5; }
+        
+        button {
+            background-color: #4f46e5;
+            color: white;
+            padding: 0.6rem 1.2rem;
+            border: none;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            height: 38px;
+        }
+        button:hover { background-color: #4338ca; }
+
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+        th { background-color: #f9fafb; padding: 0.75rem 1rem; font-weight: 600; color: #6b7280; border-bottom: 2px solid #e5e7eb; }
+        td { padding: 1rem; border-bottom: 1px solid #e5e7eb; vertical-align: middle; }
+
+        .badge { display: inline-block; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+        .status-not-started { background: #e5e7eb; color: #374151; }
+        .status-in-progress { background: #dbeafe; color: #1e40af; }
+        .status-completed { background: #d1fae5; color: #065f46; }
+
+        .priority-low { background: #f3f4f6; color: #4b5563; }
+        .priority-medium { background: #fef3c7; color: #92400e; }
+        .priority-high { background: #fee2e2; color: #991b1b; }
+
+        .delete-btn {
+            background: none;
+            color: #ef4444;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            font-size: 0.85rem;
+            height: auto;
+        }
+        .delete-btn:hover { text-decoration: underline; background: none; }
+
+        .sidebar-form {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .sidebar-group {
+            margin-bottom: 0.75rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .event-item {
+            padding: 0.75rem;
+            border-left: 4px solid #4f46e5;
+            background: #f9fafb;
+            margin-bottom: 0.75rem;
+            border-radius: 0 6px 6px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .event-title { font-weight: 600; font-size: 0.9rem; color: #111827; }
+        .event-time { font-size: 0.8rem; color: #6b7280; margin-top: 0.25rem; }
+    </style>
+</head>
+<body>
+
+<div class="layout">
+    <div class="main-content">
+        <div class="header-flex">
+            <div>
+                <h1>Workspace Dashboard</h1>
+                <p style="color: #6b7280; margin:0;">Manage your shared client jobs and priority milestones.</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <form id="jobForm" onsubmit="addJob(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Job Name</label>
+                        <input type="text" id="projectName" required placeholder="Project Name">
+                    </div>
+                    <div class="form-group">
+                        <label>Task</label>
+                        <input type="text" id="taskDesc" required placeholder="Task details">
+                    </div>
+                    <div class="form-group">
+                        <label>Assigned To</label>
+                        <input type="text" id="assignedTo" required placeholder="Name">
+                    </div>
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select id="status">
+                            <option value="Not Started">Not Started</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Priority</label>
+                        <select id="priority">
+                            <option value="Low">Low</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="High">High</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Due Date</label>
+                        <input type="date" id="dueDate" required>
+                    </div>
+                    <button type="submit" style="align-self: flex-end;">Add Job</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card" style="overflow-x: auto; padding: 0;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Project</th>
+                        <th>Task</th>
+                        <th>Assigned</th>
+                        <th>Status</th>
+                        <th>Priority</th>
+                        <th>Due Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="jobTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <h2>iPhone Schedule</h2>
+        <p style="color: #6b7280; font-size: 0.85rem; margin-bottom: 1rem;">Add and monitor upcoming timeline dates.</p>
+        
+        <div class="sidebar-form">
+            <form id="eventForm" onsubmit="addEvent(event)">
+                <div class="sidebar-group">
+                    <label>Event / Deadline Title</label>
+                    <input type="text" id="eventTitle" required placeholder="e.g., Client sync up meeting" style="width:100%;">
+                </div>
+                <div class="sidebar-group">
+                    <label>Schedule Date</label>
+                    <input type="date" id="eventDate" required style="width:100%;">
+                </div>
+                <button type="submit" style="width: 100%; height: auto; padding: 0.5rem;">+ Add Event</button>
+            </form>
+        </div>
+
+        <div id="calendarEvents"></div>
+    </div>
+</div>
+
+<script>
+    // Safe initialization with storage failsafes built inside
+    var jobs = [];
+    var events = [];
+
+    try {
+        var localJobs = localStorage.getItem('p_tracker_jobs');
+        if (localJobs) jobs = JSON.parse(localJobs);
+        
+        var localEvents = localStorage.getItem('p_tracker_events');
+        if (localEvents) events = JSON.parse(localEvents);
+    } catch (e) {}
+
+    // Fallbacks if data empty
+    if (!jobs || jobs.length === 0) {
+        jobs = [{ id: 1, name: 'Example Project A', task: 'Client Review', team: 'Alex', status: 'In Progress', priority: 'High', date: '2026-06-18' }];
+    }
+    if (!events || events.length === 0) {
+        events = [
+            { id: 1, title: 'Project Kickoff Meeting', date: '2026-06-16' },
+            { id: 2, title: 'Final Revision Handoff', date: '2026-06-25' }
+        ];
+    }
+
+    function syncStorage() {
+        try {
+            localStorage.setItem('p_tracker_jobs', JSON.stringify(jobs));
+            localStorage.setItem('p_tracker_events', JSON.stringify(events));
+        } catch (e) {}
+    }
+
+    function renderTable() {
+        var tbody = document.getElementById('jobTableBody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        
+        for (var i = 0; i < jobs.length; i++) {
+            var job = jobs[i];
+            var statusClass = 'status-' + job.status.toLowerCase().replace(' ', '-');
+            var priorityClass = 'priority-' + (job.priority || 'medium').toLowerCase();
+            
+            var row = '<tr>' +
+                '<td style="font-weight:600;">' + job.name + '</td>' +
+                '<td>' + job.task + '</td>' +
+                '<td>' + job.team + '</td>' +
+                '<td><span class="badge ' + statusClass + '">' + job.status + '</span></td>' +
+                '<td><span class="badge ' + priorityClass + '">' + (job.priority || 'Medium') + '</span></td>' +
+                '<td>' + job.date + '</td>' +
+                '<td><button class="delete-btn" onclick="deleteJob(' + job.id + ')">Delete</button></td>' +
+            '</tr>';
+            tbody.insertAdjacentHTML('beforeend', row);
+        }
+    }
+
+    function renderEvents() {
+        var container = document.getElementById('calendarEvents');
+        if (!container) return;
+        container.innerHTML = '';
+
+        // Sort events from closest upcoming date down sequentially
+        events.sort(function(a, b) {
+            return a.date.localeCompare(b.date);
+        });
+
+        if (events.length === 0) {
+            container.innerHTML = '<p style="color: #6b7280; font-size: 0.9rem; font-style: italic;">No timeline events listed.</p>';
+            return;
+        }
+
+        for (var j = 0; j < events.length; j++) {
+            var ev = events[j];
+            var block = '<div class="event-item">' +
+                '<div>' +
+                    '<div class="event-title">' + ev.title + '</div>' +
+                    '<div class="event-time">📅 ' + ev.date + '</div>' +
+                '</div>' +
+                '<button class="delete-btn" onclick="deleteEvent(' + ev.id + ')" style="font-size:1.1rem; padding: 0 0.2rem;">&times;</button>' +
+            '</div>';
+            container.insertAdjacentHTML('beforeend', block);
+        }
+    }
+
+    function addJob(event) {
+        if (event && event.preventDefault) event.preventDefault();
+        
+        jobs.push({
+            id: new Date().getTime(),
+            name: document.getElementById('projectName').value,
+            task: document.getElementById('taskDesc').value,
+            team: document.getElementById('assignedTo').value,
+            status: document.getElementById('status').value,
+            priority: document.getElementById('priority').value,
+            date: document.getElementById('dueDate').value
+        });
+        
+        syncStorage();
+        renderTable();
+        document.getElementById('jobForm').reset();
+    }
+
+    function deleteJob(id) {
+        if(confirm("Are you sure you want to delete this job?")) {
+            var temp = [];
+            for(var i=0; i<jobs.length; i++) {
+                if(jobs[i].id !== id) temp.push(jobs[i]);
+            }
+            jobs = temp;
+            syncStorage();
+            renderTable();
+        }
+    }
+
+    function addEvent(event) {
+        if (event && event.preventDefault) event.preventDefault();
+        
+        events.push({
+            id: new Date().getTime(),
+            title: document.getElementById('eventTitle').value,
+            date: document.getElementById('eventDate').value
+        });
+
+        syncStorage();
+        renderEvents();
+        document.getElementById('eventForm').reset();
+    }
+
+    function deleteEvent(id) {
+        var temp = [];
+        for(var i=0; i<events.length; i++) {
+            if(events[i].id !== id) temp.push(events[i]);
+        }
+        events = temp;
+        syncStorage();
+        renderEvents();
+    }
+
+    // Direct initialization
+    renderTable();
+    renderEvents();
+</script>
+</body>
+</html>
